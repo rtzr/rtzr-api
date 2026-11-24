@@ -62,6 +62,8 @@ message DecoderResponse {
         END_OF_SINGLE_UTTERANCE = 1;
         START_OF_VAD = 2;
         END_OF_VAD = 3;
+        // Updates speaker tags on the result with the same seq.
+        DIARIZATION_UPDATE = 8;
     }
 
     bool error = 1;
@@ -86,10 +88,8 @@ message StreamingRecognitionResult {
     repeated SpeechRecognitionAlternative alternatives = 1;
 
     // If `false`, this `StreamingRecognitionResult` represents an
-    // interim result that may change. If `true`, this is the final time the
-    // speech service will return this particular `StreamingRecognitionResult`,
-    // the recognizer will not return any further hypotheses for this portion of
-    // the transcript and corresponding audio.
+    // interim result that may change. If `true`, the transcript text is final.
+    // In quality mode a later DIARIZATION_UPDATE may revise its speaker tags.
     bool is_final = 2;
 
     // An estimate of the likelihood that the recognizer will not
@@ -105,7 +105,10 @@ message StreamingRecognitionResult {
     // Time offset of the start of this result relative to the
     // beginning of the audio.
     int32 start_at = 5;
-
+    // Utterance sequence number within this stream.
+    int32 seq = 6;
+    // Representative speaker. Zero is valid. An absent value means unknown.
+    optional int32 spk = 7;
 }
 
 // Alternative hypotheses (a.k.a. n-best list).
@@ -119,8 +122,6 @@ message SpeechRecognitionAlternative {
     float confidence = 2;
 
     // A list of word-specific information for each recognized word.
-    // Note: When `enable_speaker_diarization` is true, you will see all the words
-    // from the beginning of the audio.
     repeated WordInfo words = 3;
     // Word-specific information for recognized words.
 }
@@ -154,12 +155,8 @@ message WordInfo {
     // The default of 0.0 is a sentinel value indicating `confidence` was not set.
     float confidence = 4;
 
-    // A distinct integer value is assigned for every speaker within
-    // the audio. This field specifies which one of those speakers was detected to
-    // have spoken this word. Value ranges from '1' to diarization_speaker_count.
-    // speaker_tag is set if enable_speaker_diarization = 'true' and only in the
-    // top alternative.
-    int32 speaker_tag = 5;
+    // Speaker of this word within the stream. Zero is valid. An absent value means unknown.
+    optional int32 speaker_tag = 5;
 }
 
 
@@ -214,6 +211,17 @@ message DecoderConfig {
     repeated string keywords = 23;
     optional string language = 25;
     optional string domain = 26;
+    optional bool use_diarization = 28;
+    optional DiarizationOptions diarization = 29;
+}
+
+message DiarizationOptions {
+    // Maximum number of speakers (1-8). Omit for automatic detection.
+    optional int32 spk_count = 1;
+    // Supported modes are "quality" (default) and "latency".
+    optional string mode = 2;
+    // Decode each active speaker with a separate ASR stream.
+    bool separate_streams = 3;
 }
 
 message RuntimeStreamConfig {
