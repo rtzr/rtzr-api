@@ -207,6 +207,14 @@ message DecoderConfig {
     // Model name: 'default' for Korean, 'sommers_ja' for Japanese
     optional string model_name = 3;
     optional bool use_itn= 5;
+
+    // Number of interleaved input channels. Required for channel selection.
+    optional int32 audio_channel_count = 7;
+
+    // Recognize only this channel in transmission order (1..audio_channel_count).
+    // Requires LINEAR16 and 1..8 channels. Omit to keep the default processing.
+    optional int32 audio_channel_number = 30;
+
     optional bool use_disfluency_filter = 13;
     optional bool use_profanity_filter = 14;
     optional bool use_punctuation = 16;
